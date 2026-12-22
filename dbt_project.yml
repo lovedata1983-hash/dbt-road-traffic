@@ -1,0 +1,33 @@
+name: road_traffic
+version: '0.1.0'
+profile: road_traffic
+model-paths: [models]
+test-paths: [tests]
+macro-paths: [macros]
+clean-targets: [target]
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # folders with the source files, relative to the project
+  public_data: data/public
+  traffic_data: data/synthetic
+  # year of the volume estimates that go with the speeds
+  volume_vintage: 2025
+  # an hour is jammed when the harmonic mean speed is under this share of the speed limit
+  jam_ratio: 0.6
+  # lowest accepted share of segments whose length agrees between the speed and the volume table
+  min_length_agreement: 0.9
+  # years of crashes in fars_crashes.csv
+  crash_years: 5
+  # cells with less traffic than this get no crash rate
+  min_vehicle_miles_per_day: 1000
+
+models:
+  road_traffic:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

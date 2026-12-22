@@ -1,0 +1,11 @@
+road_traffic:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: road_traffic.duckdb
+      threads: 4
+      extensions:
+        - icu
+        - name: h3
+          repo: community

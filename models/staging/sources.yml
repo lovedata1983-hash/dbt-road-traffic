@@ -1,0 +1,27 @@
+version: 2
+
+sources:
+  - name: public
+    description: US government data for Delaware. Rebuild the files with download.py.
+    tables:
+      - name: hpms_sections
+        description: HPMS 2024 road sections with traffic, Federal Highway Administration.
+        config:
+          external_location: "read_csv('{{ var(\"public_data\") }}/hpms_sections.csv.gz')"
+      - name: fars_crashes
+        description: FARS fatal crashes 2020 to 2024, National Highway Traffic Safety Administration.
+        config:
+          external_location: "read_csv('{{ var(\"public_data\") }}/fars_crashes.csv')"
+
+  - name: traffic
+    description: Hourly speeds and modeled volumes per road segment. The files in the repository are synthetic.
+    tables:
+      - name: segments
+        config:
+          external_location: "read_parquet('{{ var(\"traffic_data\") }}/segments.parquet')"
+      - name: hourly_stats
+        config:
+          external_location: "read_parquet('{{ var(\"traffic_data\") }}/hourly_stats.parquet')"
+      - name: aadt_segments
+        config:
+          external_location: "read_parquet('{{ var(\"traffic_data\") }}/aadt_segments.parquet')"

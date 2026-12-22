@@ -1,0 +1,8 @@
+road_class,road_class_name,sections,road_miles,vehicle_miles_per_day,share_of_vehicle_miles,fatal_crashes,deaths,fatal_crashes_per_100m_vehicle_miles
+1,Interstate,581,40.6,3964380.0,0.1606,51,57,0.7
+2,Other freeway,949,69.0,3544791.0,0.1436,30,32,0.46
+3,Other principal arterial,4448,334.7,7831300.0,0.3172,216,231,1.51
+4,Minor arterial,4090,314.9,3516547.0,0.1424,103,113,1.6
+5,Major collector,9089,776.3,3503068.0,0.1419,126,135,1.97
+6,Minor collector,3592,320.1,632448.0,0.0256,30,30,2.6
+7,Local,22779,2063.5,1697927.0,0.0688,69,74,

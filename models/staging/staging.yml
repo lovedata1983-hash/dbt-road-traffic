@@ -1,0 +1,78 @@
+version: 2
+
+models:
+  - name: stg_public__hpms_sections
+    description: One row per HPMS road section with traffic. Volumes are for both directions on a two-way road.
+    columns:
+      - name: section_id
+        description: State, route and milepoints.
+        data_tests: [unique, not_null]
+      - name: road_class
+        description: Functional system, 1 (Interstate) to 7 (local).
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: [1, 2, 3, 4, 5, 6, 7], quote: false}}
+      - name: aadt
+        description: Annual average daily traffic in vehicles a day.
+        data_tests: [not_null]
+      - name: aadt_year
+        description: Year of the AADT value. It can be much older than the file.
+      - name: vehicle_miles_per_day
+        description: AADT times length.
+        data_tests: [not_null]
+      - name: h3_r7
+        description: H3 cell of the midpoint of the section.
+        data_tests: [not_null]
+
+  - name: stg_public__fars_crashes
+    description: One row per fatal crash. Codes for unknown values are null here.
+    columns:
+      - name: crash_id
+        description: Year and case number.
+        data_tests: [unique, not_null]
+      - name: crash_hour
+        description: Local hour, null when not known.
+        data_tests:
+          - between: {arguments: {min_value: 0, max_value: 23}}
+      - name: latitude
+        data_tests:
+          - between: {arguments: {min_value: 17, max_value: 72}}
+      - name: deaths
+        data_tests:
+          - between: {arguments: {min_value: 1, max_value: 200}}
+
+  - name: stg_traffic__segments
+    description: One row per directional road segment, in miles and mph.
+    columns:
+      - name: dseg_id
+        data_tests: [unique, not_null]
+      - name: speed_limit_mph
+        description: Null when the limit was not verified.
+        data_tests:
+          - between: {arguments: {min_value: 5, max_value: 85}}
+      - name: time_zone
+        data_tests: [not_null]
+      - name: h3_r9
+        data_tests: [not_null]
+
+  - name: stg_traffic__hourly_speeds
+    description: One row per segment and UTC hour with at least one observation, in mph.
+    data_tests:
+      - unique_combination: {arguments: {columns: [dseg_id, observed_at_utc]}}
+    columns:
+      - name: dseg_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('stg_traffic__segments'), field: dseg_id}}
+      - name: harmonic_mph
+        data_tests:
+          - between: {arguments: {min_value: 1, max_value: 120}}
+
+  - name: stg_traffic__volumes
+    description: One row per segment with a volume estimate, for one vintage.
+    columns:
+      - name: dseg_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships: {arguments: {to: ref('stg_traffic__segments'), field: dseg_id}}

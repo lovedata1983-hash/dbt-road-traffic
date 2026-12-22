@@ -1,0 +1,98 @@
+version: 2
+
+models:
+  - name: fct_segment_hour
+    description: One row per road segment and local hour with a speed reading.
+    data_tests:
+      - unique_combination: {arguments: {columns: [dseg_id, observed_at_utc]}}
+    columns:
+      - name: observed_at_utc
+        description: The key together with dseg_id. In the night the clock goes back, one local hour has two UTC hours.
+        data_tests: [not_null]
+      - name: local_date
+        data_tests: [not_null]
+      - name: local_hour
+        data_tests:
+          - between: {arguments: {min_value: 0, max_value: 23}}
+      - name: is_jammed
+        description: Harmonic mean speed under jam_ratio times the verified limit. Null without a verified limit.
+      - name: over_limit_share
+        description: Share of vehicles over the verified limit, in steps of 5%. Null without percentiles or a verified limit.
+        data_tests:
+          - between: {arguments: {min_value: 0, max_value: 0.95}}
+      - name: vehicles
+        description: Vehicles in this hour of a typical week. Null when the segment has no estimate.
+      - name: volume_length_miles
+        description: Segment length on the volume row. It agrees with length_miles when the join used the right id.
+
+  - name: fct_h3_hour
+    description: One row per H3 cell (resolution 9) and local hour.
+    data_tests:
+      - unique_combination: {arguments: {columns: [h3_r9, local_date, local_hour]}}
+    columns:
+      - name: space_mean_mph
+        description: Total length over total travel time.
+        data_tests: [not_null]
+      - name: jammed_share
+        description: Share of vehicle-miles in jammed hours, out of vehicle-miles on segments with a verified limit.
+        data_tests:
+          - between: {arguments: {min_value: 0, max_value: 1}}
+      - name: over_limit_share
+        description: Share of vehicle-miles over the limit, out of vehicle-miles where it can be measured.
+        data_tests:
+          - between: {arguments: {min_value: 0, max_value: 0.951}}
+
+  - name: fct_exposure_by_road_class
+    description: Road miles, vehicle-miles and fatal crashes per road class, without ramp traffic. Crashes on ramps are included, because the crash file here does not mark them.
+    columns:
+      - name: road_class
+        data_tests: [unique, not_null]
+      - name: fatal_crashes_per_100m_vehicle_miles
+        description: Crashes over five years divided by the traffic of 2024 times five. Null for local roads.
+
+  - name: fct_h3_crash_rate
+    description: One row per H3 cell (resolution 7) with traffic or a fatal crash.
+    columns:
+      - name: h3_r7
+        data_tests: [unique, not_null]
+      - name: fatal_crashes_per_100m_vehicle_miles
+        description: Null for cells under min_vehicle_miles_per_day.
+
+unit_tests:
+  - name: speeds_move_to_the_right_local_day_and_hour
+    description: 3 am UTC on a Tuesday in September is 8 pm on Monday in Los Angeles and 10 pm in Chicago.
+    model: int_speeds_local_time
+    given:
+      - input: ref('stg_traffic__segments')
+        rows:
+          - {dseg_id: 1, time_zone: America/Los_Angeles}
+          - {dseg_id: 2, time_zone: America/Chicago}
+      - input: ref('stg_traffic__hourly_speeds')
+        rows:
+          - {dseg_id: 1, observed_at_utc: '2025-09-09 03:00:00', harmonic_mph: 50}
+          - {dseg_id: 2, observed_at_utc: '2025-09-09 03:00:00', harmonic_mph: 50}
+    expect:
+      rows:
+        - {dseg_id: 1, local_date: '2025-09-08', local_hour: 20, iso_weekday: 1}
+        - {dseg_id: 2, local_date: '2025-09-08', local_hour: 22, iso_weekday: 1}
+
+  - name: jam_limit_and_volume_rules
+    description: A jam needs a verified limit, and a segment without volume keeps its speed.
+    model: fct_segment_hour
+    given:
+      - input: ref('int_speeds_local_time')
+        rows:
+          - {dseg_id: 1, observed_at_utc: '2025-09-09 15:00:00', iso_weekday: 2, local_hour: 8, harmonic_mph: 30, percentiles_mph: [40, 70, 70]}
+          - {dseg_id: 2, observed_at_utc: '2025-09-09 15:00:00', iso_weekday: 2, local_hour: 8, harmonic_mph: 30, percentiles_mph: [40, 70, 70]}
+      - input: ref('stg_traffic__segments')
+        rows:
+          - {dseg_id: 1, length_miles: 0.5, speed_limit_mph: 65}
+          - {dseg_id: 2, length_miles: 0.5, speed_limit_mph: null}
+      - input: ref('int_volumes_by_hour_of_week')
+        rows:
+          - {dseg_id: 1, iso_weekday: 2, local_hour: 8, vehicles: 4000}
+          - {dseg_id: 1, iso_weekday: 2, local_hour: 9, vehicles: 9999}
+    expect:
+      rows:
+        - {dseg_id: 1, is_jammed: true, over_limit_share: 0.10, vehicles: 4000, vehicle_miles: 2000}
+        - {dseg_id: 2, is_jammed: null, over_limit_share: null, vehicles: null, vehicle_miles: null}
