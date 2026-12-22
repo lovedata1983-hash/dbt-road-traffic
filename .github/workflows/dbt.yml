@@ -1,0 +1,22 @@
+name: dbt build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt ruff
+      - run: ruff check .
+      - run: dbt build --profiles-dir .
+      - run: python export_results.py
+      - run: git diff --stat --exit-code results
