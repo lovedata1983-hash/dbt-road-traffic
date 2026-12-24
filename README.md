@@ -107,3 +107,5 @@ The code is under the Apache License 2.0. For the data see [DATA_LICENSE.md](DAT
 - [TomTom Traffic Stats data schema](https://docs.tomtom.com/traffic-stats/documentation/batch/data-schema?utm_source=github&utm_medium=referral&utm_content=dbt-road-traffic)
 - [TomTom example notebooks for traffic and map data](https://github.com/tomtom-international/tomtom-data-examples)
 - [awesome-traffic-data: where to get traffic, crash and flow data](https://github.com/lovedata1983-hash/awesome-traffic-data)
+- [traffic-data-schemas: keys, joins and known traps of 13 road and traffic tables](https://github.com/lovedata1983-hash/traffic-data-schemas)
+- [databricks-traffic-starter: free traffic samples as Delta tables, with a bundle and jobs](https://github.com/lovedata1983-hash/databricks-traffic-starter)
